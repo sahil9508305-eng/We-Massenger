@@ -1,62 +1,44 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore,doc,setDoc,getDoc,collection,addDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp,limit,updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    function signedIn() {
-      return request.auth != null;
-    }
-
-    function isChatMember(chatId) {
-      return signedIn() &&
-        request.auth.uid in get(
-          /databases/$(database)/documents/chats/$(chatId)
-        ).data.members;
-    }
-
-    match /users/{uid} {
-      allow create, update: if signedIn() &&
-        request.auth.uid == uid;
-      allow get, list: if signedIn();
-      allow delete: if signedIn() &&
-        request.auth.uid == uid;
-    }
-
-    match /chats/{chatId} {
-      allow create: if signedIn()
-        && request.auth.uid in request.resource.data.members
-        && request.resource.data.members.size() == 2;
-      allow get, list: if signedIn()
-        && request.auth.uid in resource.data.members;
-      allow update: if signedIn()
-        && request.auth.uid in resource.data.members;
-      allow delete: if false;
-
-      match /messages/{messageId} {
-        allow read: if isChatMember(chatId);
-        allow create: if isChatMember(chatId)
-          && request.resource.data.senderId == request.auth.uid
-          && request.resource.data.text is string
-          && request.resource.data.text.size() > 0
-          && request.resource.data.text.size() <= 2000;
-        allow update, delete: if false;
-      }
-    }
-
-    match /calls/{callId} {
-      allow create: if signedIn()
-        && request.resource.data.callerId == request.auth.uid
-        && request.resource.data.calleeId is string;
-      allow read, update: if signedIn()
-        && (resource.data.callerId == request.auth.uid
-            || resource.data.calleeId == request.auth.uid);
-      allow delete: if false;
-
-      match /{candidateCollection}/{candidateId} {
-        allow read, create: if signedIn()
-          && (get(/databases/$(database)/documents/calls/$(callId)).data.callerId == request.auth.uid
-              || get(/databases/$(database)/documents/calls/$(callId)).data.calleeId == request.auth.uid);
-        allow update, delete: if false;
-      }
-    }
-  }
-}
+// Firebase Web App configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyCXo67IqL4qVWOWQ-bwka5s8uH8rAC2AFU",
+  authDomain: "we-massenger-20586.firebaseapp.com",
+  projectId: "we-massenger-20586",
+  storageBucket: "we-massenger-20586.firebasestorage.app",
+  messagingSenderId: "237403396705",
+  appId: "1:237403396705:web:d374a6eb704d138dc62820",
+  measurementId: "G-3YQFE39K4P"
+};
+const $=id=>document.getElementById(id);
+const configReady=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
+let app,auth,db;
+if(configReady){app=initializeApp(firebaseConfig);auth=getAuth(app);db=getFirestore(app);}
+let mode="login",me=null,partner=null,stopMessages=null,stopChats=null,stopCalls=null,stopCallDoc=null,stopCandidates=null,activeCall=null,pc=null,localStream=null,remoteStream=null;
+function toast(s){$("toast").textContent=s;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),3600);}
+function errorText(e){const m={"auth/email-already-in-use":"This email is already registered.","auth/invalid-email":"Enter a valid email address.","auth/weak-password":"Use a password with at least 6 characters.","auth/invalid-credential":"Email or password is incorrect.","auth/operation-not-allowed":"Enable Email/Password in Firebase Authentication.","permission-denied":"Firebase permissions blocked this action. Check Firestore Rules."};return m[e.code]||e.message||"Something went wrong.";}
+function setMode(m){mode=m;$("loginTab").classList.toggle("active",m==="login");$("signupTab").classList.toggle("active",m==="signup");$("nameLabel").classList.toggle("hidden",m!=="signup");$("authTitle").textContent=m==="login"?"Good to see you.":"Create your space."; $("authSubtitle").textContent=m==="login"?"Log in to pick up where you left off.":"A few details and you are ready to connect.";$("authSubmit").innerHTML=m==="login"?'Log in <span>→</span>':'Create account <span>→</span>';$("password").autocomplete=m==="login"?"current-password":"new-password";$("authMessage").textContent="";}
+$("loginTab").addEventListener("click",()=>setMode("login"));$("signupTab").addEventListener("click",()=>setMode("signup"));
+if(!configReady){$("authMessage").textContent="Setup needed: add your Firebase Web App config in app.js to enable login, chat and calls.";$("authMessage").style.color="#b47a27";}
+async function waitForAuthRequest(promise){let timer;try{return await Promise.race([promise,new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error("Login request timed out after 15 seconds. Check your internet connection and Firebase Authorized domains.")),15000);})]);}finally{clearTimeout(timer);}}
+$("authForm").addEventListener("submit",async e=>{e.preventDefault();if(!configReady)return toast("Firebase setup is required first. See README.md.");$("authSubmit").disabled=true;$("authMessage").textContent="Please wait…";try{const email=$("email").value.trim().toLowerCase(),password=$("password").value;if(mode==="signup"){const name=$("displayName").value.trim();if(!name)throw new Error("Enter your name.");const c=await waitForAuthRequest(createUserWithEmailAndPassword(auth,email,password));await updateProfile(c.user,{displayName:name});await setDoc(doc(db,"users",c.user.uid),{uid:c.user.uid,displayName:name,email,createdAt:serverTimestamp()});}else{await waitForAuthRequest(signInWithEmailAndPassword(auth,email,password));$("authMessage").textContent="Login successful. Opening your chats…";}}catch(e){$("authMessage").textContent=errorText(e);}finally{$("authSubmit").disabled=false;}});
+if(configReady)onAuthStateChanged(auth,async user=>{me=user;if(!user){$("authView").classList.remove("hidden");$("chatView").classList.add("hidden");$("chatView").classList.remove("mobile-chat");cleanup();return;}$("authView").classList.add("hidden");$("chatView").classList.remove("hidden");$("myName").textContent=user.displayName||user.email;$("myAvatar").textContent=(user.displayName||user.email||"Y").slice(0,1).toUpperCase();loadChats();listenForCalls();try{const ref=doc(db,"users",user.uid),snap=await getDoc(ref);if(!snap.exists())await setDoc(ref,{uid:user.uid,displayName:user.displayName||"User",email:user.email,createdAt:serverTimestamp()});}catch(e){toast("Signed in, but profile could not load: "+errorText(e));}});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+function idFor(a,b){return[a,b].sort().join("_");}
+function personRow(p,buttonText,action){const row=document.createElement("div");row.className="chat-person";const av=document.createElement("div");av.className="avatar";av.textContent=(p.displayName||p.email||"U").slice(0,1).toUpperCase();const meta=document.createElement("div");meta.className="person-meta";const b=document.createElement("b");b.textContent=p.displayName||"User";const small=document.createElement("small");small.textContent=p.email||"";meta.append(b,small);row.append(av,meta);if(buttonText){const btn=document.createElement("button");btn.className="btn btn-primary";btn.textContent=buttonText;btn.addEventListener("click",action);row.append(btn);}else row.addEventListener("click",action);return row;}
+$("searchForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("searchEmail").value.trim().toLowerCase();$("searchResult").classList.remove("hidden");$("searchResult").textContent="Searching…";try{const q=query(collection(db,"users"),where("email","==",email),limit(1)),snap=await getDocs(q);if(snap.empty){$("searchResult").textContent="No account found with this email.";return;}const p=snap.docs[0].data();if(p.uid===me.uid){$("searchResult").textContent="That is your own account.";return;}$("searchResult").replaceChildren(personRow(p,"Message",()=>openChat(p)));}catch(e){$("searchResult").textContent=errorText(e);}});
+async function openChat(p){partner=p;$("chatView").classList.add("mobile-chat");$("emptyState").classList.add("hidden");$("conversationView").classList.remove("hidden");$("chatPartnerName").textContent=p.displayName||"User";$("chatPartnerEmail").textContent=p.email||"";$("partnerAvatar").textContent=(p.displayName||p.email||"U").slice(0,1).toUpperCase();if(stopMessages)stopMessages();const chatId=idFor(me.uid,p.uid),chatRef=doc(db,"chats",chatId);await setDoc(chatRef,{members:[me.uid,p.uid],updatedAt:serverTimestamp()},{merge:true});const q=query(collection(db,"chats",chatId,"messages"),orderBy("createdAt","asc"));stopMessages=onSnapshot(q,snap=>{const box=$("messages");box.replaceChildren();snap.forEach(d=>{const m=d.data(),bubble=document.createElement("div");bubble.className="bubble "+(m.senderId===me.uid?"mine":"theirs");const body=document.createElement("div");body.textContent=m.text||"";const time=document.createElement("time");time.textContent=m.createdAt?.toDate?m.createdAt.toDate().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"sending…";bubble.append(body,time);box.append(bubble);});box.scrollTop=box.scrollHeight;},e=>toast(errorText(e)));}
+$("messageForm").addEventListener("submit",async e=>{e.preventDefault();if(!partner)return;const text=$("messageInput").value.trim();if(!text)return;$("messageInput").value="";const chatId=idFor(me.uid,partner.uid);try{await addDoc(collection(db,"chats",chatId,"messages"),{text,senderId:me.uid,createdAt:serverTimestamp()});await updateDoc(doc(db,"chats",chatId),{updatedAt:serverTimestamp(),lastMessage:text});}catch(e){toast("Message not sent: "+errorText(e));}});
+function loadChats(){if(stopChats)stopChats();const q=query(collection(db,"chats"),where("members","array-contains",me.uid));stopChats=onSnapshot(q,async snap=>{const list=$("chatList");list.replaceChildren();$("chatCount").textContent=String(snap.size);for(const d of snap.docs){const data=d.data(),other=(data.members||[]).find(x=>x!==me.uid);if(!other)continue;const u=await getDoc(doc(db,"users",other));if(!u.exists())continue;const p=u.data(),row=personRow({...p,email:p.email},null,()=>openChat(p));const meta=row.querySelector(".person-meta small");if(meta)meta.textContent=data.lastMessage||p.email;list.append(row);}if(!list.children.length){const empty=document.createElement("div");empty.className="list-empty";empty.textContent="No chats yet. Find someone by email above.";list.append(empty);}});}
+function cleanup(){if(stopMessages)stopMessages();if(stopChats)stopChats();if(stopCalls)stopCalls();stopMessages=stopChats=stopCalls=null;partner=null;endCall(false);}
+const rtc={iceServers:[{urls:"stun:stun.l.google.com:19302"}]};
+async function startCall(kind){if(!partner)return toast("Open a conversation first.");if(!navigator.mediaDevices?.getUserMedia)return toast("Camera and microphone require HTTPS and a supported browser.");try{localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:kind==="video"});remoteStream=new MediaStream();pc=new RTCPeerConnection(rtc);localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));pc.ontrack=e=>e.streams[0].getTracks().forEach(t=>remoteStream.addTrack(t));$("localVideo").srcObject=localStream;$("remoteVideo").srcObject=remoteStream;$("localVideo").classList.toggle("hidden",kind!=="video");$("remoteVideo").classList.toggle("hidden",kind!=="video");const ref=doc(collection(db,"calls"));activeCall=ref;await setDoc(ref,{callerId:me.uid,callerName:me.displayName||me.email,calleeId:partner.uid,calleeName:partner.displayName||partner.email,kind,status:"ringing",createdAt:serverTimestamp()});pc.onicecandidate=e=>{if(e.candidate&&activeCall)addDoc(collection(activeCall,"callerCandidates"),e.candidate.toJSON());};const offer=await pc.createOffer();await pc.setLocalDescription(offer);await updateDoc(ref,{offer:{type:offer.type,sdp:offer.sdp}});watchCall(ref,"caller");showCall(kind,"Calling "+(partner.displayName||partner.email),false);}catch(e){toast("Could not start call: "+e.message);await endCall(true);}}
+$("audioCallBtn").addEventListener("click",()=>startCall("audio"));$("videoCallBtn").addEventListener("click",()=>startCall("video"));
+function listenForCalls(){if(stopCalls)stopCalls();const q=query(collection(db,"calls"),where("calleeId","==",me.uid),where("status","==","ringing"));stopCalls=onSnapshot(q,snap=>snap.docChanges().forEach(change=>{if(change.type!=="added"||activeCall)return;const d=change.doc.data(),ref=change.doc.ref;activeCall=ref;$("callTypeLabel").textContent=d.kind==="video"?"Incoming video call":"Incoming audio call";$("callStatus").textContent=(d.callerName||"Someone")+" is calling…";$("callOverlay").classList.remove("hidden");$("incomingActions").classList.remove("hidden");$("activeActions").classList.add("hidden");$("localVideo").classList.toggle("hidden",d.kind!=="video");$("remoteVideo").classList.toggle("hidden",d.kind!=="video");$("acceptCallBtn").onclick=()=>acceptCall(ref,d);$("declineCallBtn").onclick=async()=>{await updateDoc(ref,{status:"declined"});await endCall(false);};}));}
+async function acceptCall(ref,d){try{localStream=await navigator.mediaDevices.getUserMedia({audio:true,video:d.kind==="video"});remoteStream=new MediaStream();pc=new RTCPeerConnection(rtc);localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));pc.ontrack=e=>e.streams[0].getTracks().forEach(t=>remoteStream.addTrack(t));pc.onicecandidate=e=>{if(e.candidate)addDoc(collection(ref,"calleeCandidates"),e.candidate.toJSON());};$("localVideo").srcObject=localStream;$("remoteVideo").srcObject=remoteStream;const snap=await getDoc(ref),offer=snap.data().offer;await pc.setRemoteDescription(new RTCSessionDescription(offer));const answer=await pc.createAnswer();await pc.setLocalDescription(answer);await updateDoc(ref,{answer:{type:answer.type,sdp:answer.sdp},status:"accepted"});watchCall(ref,"callee");showCall(d.kind,"Connected",false);}catch(e){toast("Could not answer call: "+e.message);await endCall(true);}}
+function watchCall(ref,role){if(stopCallDoc)stopCallDoc();if(stopCandidates)stopCandidates();stopCallDoc=onSnapshot(ref,async snap=>{const d=snap.data();if(!d)return;if(role==="caller"&&d.answer&&pc&&!pc.currentRemoteDescription){await pc.setRemoteDescription(new RTCSessionDescription(d.answer));$("callStatus").textContent="Connected";}if(["declined","ended"].includes(d.status)){toast(d.status==="declined"?"Call declined.":"Call ended.");endCall(false);}});const col=collection(ref,role==="caller"?"calleeCandidates":"callerCandidates");stopCandidates=onSnapshot(col,s=>s.docChanges().forEach(c=>{if(c.type==="added"&&pc)pc.addIceCandidate(new RTCIceCandidate(c.doc.data())).catch(console.warn);}));}
+function showCall(kind,status,incoming){$("callTypeLabel").textContent=kind==="video"?"Video call":"Audio call";$("callStatus").textContent=status;$("callOverlay").classList.remove("hidden");$("incomingActions").classList.toggle("hidden",!incoming);$("activeActions").classList.toggle("hidden",incoming);}
+async function endCall(updateRemote=true){const ref=activeCall;if(updateRemote&&ref)try{await updateDoc(ref,{status:"ended"});}catch{}if(stopCallDoc)stopCallDoc();if(stopCandidates)stopCandidates();stopCallDoc=stopCandidates=null;if(pc)pc.close();pc=null;if(localStream)localStream.getTracks().forEach(t=>t.stop());localStream=null;remoteStream=null;activeCall=null;$("localVideo").srcObject=null;$("remoteVideo").srcObject=null;$("callOverlay").classList.add("hidden");}
+$("endCallBtn").addEventListener("click",()=>endCall(true));$("muteBtn").addEventListener("click",()=>{const t=localStream?.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$("muteBtn").textContent=t.enabled?"Mute mic":"Unmute mic";}});$("cameraBtn").addEventListener("click",()=>{const t=localStream?.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$("cameraBtn").textContent=t.enabled?"Turn camera off":"Turn camera on";}});
