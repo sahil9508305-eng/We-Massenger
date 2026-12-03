@@ -1,11 +1,13 @@
 // Add your Firebase Web App config from Firebase Console before using the app.
 const firebaseConfig = {
-  apiKey: "PASTE_YOUR_FIREBASE_API_KEY",
-  authDomain: "PASTE_YOUR_PROJECT.firebaseapp.com",
-  projectId: "PASTE_YOUR_PROJECT_ID",
-  storageBucket: "PASTE_YOUR_PROJECT.appspot.com",
-  messagingSenderId: "PASTE_YOUR_SENDER_ID",
-  appId: "PASTE_YOUR_APP_ID"
+ const firebaseConfig = {
+  apiKey: "AIzaSyCXo67IqL4qVWOWQ-bwka5s8uH8rAC2AFU",
+  authDomain: "we-massenger-20586.firebaseapp.com",
+  projectId: "we-massenger-20586",
+  storageBucket: "we-massenger-20586.firebasestorage.app",
+  messagingSenderId: "237403396705",
+  appId: "1:237403396705:web:d374a6eb704d138dc62820",
+  measurementId: "G-3YQFE39K4P"
 };
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
