@@ -1,6 +1,9 @@
-// Add your Firebase Web App config from Firebase Console before using the app.
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore,doc,setDoc,getDoc,collection,addDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp,limit,updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// Firebase Web App configuration
 const firebaseConfig = {
- const firebaseConfig = {
   apiKey: "AIzaSyCXo67IqL4qVWOWQ-bwka5s8uH8rAC2AFU",
   authDomain: "we-massenger-20586.firebaseapp.com",
   projectId: "we-massenger-20586",
@@ -9,9 +12,6 @@ const firebaseConfig = {
   appId: "1:237403396705:web:d374a6eb704d138dc62820",
   measurementId: "G-3YQFE39K4P"
 };
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth,createUserWithEmailAndPassword,signInWithEmailAndPassword,onAuthStateChanged,signOut,updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { getFirestore,doc,setDoc,getDoc,collection,addDoc,getDocs,query,where,orderBy,onSnapshot,serverTimestamp,limit,updateDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const $=id=>document.getElementById(id);
 const configReady=!Object.values(firebaseConfig).some(v=>String(v).startsWith("PASTE_"));
 let app,auth,db;
