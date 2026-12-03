@@ -1,1 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="description" content="We Massenger — chat and call with your people.">
+<title>We Massenger</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+<main class="app-shell">
+<section id="authView" class="auth-layout">
+  <div class="auth-brand"><div class="logo-mark">W<span></span></div><p class="eyebrow">YOUR PEOPLE. YOUR SPACE.</p><h1>Conversations that<br><em>bring us closer.</em></h1><p class="brand-copy">A simple, personal space to message and connect with the people who matter.</p><div class="feature-pills"><span>✦ Private chats</span><span>◉ Audio & video</span><span>⌕ Find friends</span></div></div>
+  <div class="auth-card">
+    <div class="mobile-logo"><div class="logo-mark small-logo">W<span></span></div><b>We Massenger</b></div>
+    <div class="auth-heading"><span class="eyebrow">WELCOME</span><h2 id="authTitle">Good to see you.</h2><p id="authSubtitle">Log in to pick up where you left off.</p></div>
+    <div class="auth-tabs"><button id="loginTab" class="auth-tab active" type="button">Log in</button><button id="signupTab" class="auth-tab" type="button">Create account</button></div>
+    <form id="authForm" class="form-stack">
+      <label id="nameLabel" class="field hidden">Your name<input id="displayName" type="text" autocomplete="name" placeholder="e.g. Alex Morgan"></label>
+      <label class="field">Email address<input id="email" type="email" autocomplete="email" placeholder="you@example.com" required></label>
+      <label class="field">Password<input id="password" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required></label>
+      <button id="authSubmit" class="btn btn-primary btn-wide" type="submit">Log in <span>→</span></button>
+    </form>
+    <p id="authMessage" class="form-message" role="status"></p><p class="auth-foot">By continuing, you agree to use We Massenger respectfully.</p>
+  </div>
+</section>
 
+<section id="chatView" class="messenger hidden">
+  <aside class="left-panel">
+    <header class="side-header"><div class="brand-lockup"><div class="logo-mark small-logo">W<span></span></div><div><b>We Massenger</b><small>stay connected</small></div></div><button id="logoutBtn" class="icon-button" title="Log out" aria-label="Log out">↗</button></header>
+    <div class="profile-strip"><div id="myAvatar" class="avatar avatar-self">Y</div><div class="profile-text"><b id="myName">Your account</b><small><i class="online-dot"></i> Available</small></div><span class="profile-menu">•••</span></div>
+    <div class="side-content"><div class="section-title"><span>MESSAGES</span><span class="count-chip">LIVE</span></div>
+      <form id="searchForm" class="search-box"><span>⌕</span><input id="searchEmail" type="email" placeholder="Find people by email" required><button type="submit" aria-label="Search">→</button></form>
+      <div id="searchResult" class="search-result hidden"></div>
+      <div class="section-title recent-title"><span>RECENT CHATS</span><span id="chatCount">0</span></div>
+      <div id="chatList" class="chat-list"><div class="list-empty">Your conversations will appear here.</div></div>
+    </div>
+    <footer class="side-footer"><span class="secure-icon">✧</span><span>Made for meaningful conversations</span></footer>
+  </aside>
+  <section class="main-panel">
+    <div id="emptyState" class="welcome-state"><div class="welcome-orbit"><div class="welcome-logo">W</div><span class="orbit-dot dot-a"></span><span class="orbit-dot dot-b"></span><span class="orbit-dot dot-c"></span></div><p class="eyebrow">A LITTLE CLOSER, EVERY DAY</p><h2>Your conversations<br>start <em>right here.</em></h2><p>Search for someone by email or open a recent chat to say hello.</p><div class="welcome-hint">✦ &nbsp; Select a conversation to begin</div></div>
+    <div id="conversationView" class="conversation hidden">
+      <header class="conversation-header"><div class="person-heading"><div id="partnerAvatar" class="avatar">U</div><div><b id="chatPartnerName">Person</b><small id="chatPartnerEmail"> </small></div></div><div class="header-actions"><button id="audioCallBtn" class="btn btn-soft" type="button"><span>☎</span> <span class="desktop-label">Audio</span></button><button id="videoCallBtn" class="btn btn-primary" type="button"><span>▣</span> <span class="desktop-label">Video call</span></button></div></header>
+      <div class="chat-intro"><span>THIS IS THE BEGINNING OF YOUR CONVERSATION</span></div>
+      <div id="messages" class="messages" aria-live="polite"></div>
+      <form id="messageForm" class="composer"><div class="composer-inner"><span class="composer-spark">✧</span><input id="messageInput" type="text" maxlength="2000" placeholder="Write a message..." autocomplete="off" required><button class="send-button" type="submit" aria-label="Send message">↑</button></div><div class="composer-note">Press Enter to send <span>Messages are private to this conversation</span></div></form>
+    </div>
+  </section>
+</section>
+</main>
+<section id="callOverlay" class="call-overlay hidden" aria-live="polite"><div class="call-card"><div class="call-top"><div><span class="eyebrow">WE MASSENGER CALL</span><h3 id="callTypeLabel">Video call</h3></div><span id="callStatus" class="call-status">Connecting…</span></div><div class="video-grid"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div id="incomingActions" class="call-controls hidden"><button id="acceptCallBtn" class="btn btn-primary" type="button">Accept call</button><button id="declineCallBtn" class="btn btn-danger" type="button">Decline</button></div><div id="activeActions" class="call-controls"><button id="muteBtn" class="btn btn-soft" type="button">Mute mic</button><button id="cameraBtn" class="btn btn-soft" type="button">Turn camera off</button><button id="endCallBtn" class="btn btn-danger" type="button">End call</button></div></div></section>
+<div id="toast" class="toast hidden" role="status"></div>
+<script type="module" src="app.js"></script>
+</body></html>
